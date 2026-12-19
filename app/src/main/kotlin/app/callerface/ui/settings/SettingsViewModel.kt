@@ -56,6 +56,27 @@ class SettingsViewModel @Inject constructor(
         _message.value = if (key.isBlank()) "Eyecon key cleared" else "Eyecon key saved"
     }
 
+    /**
+     * Stores the Eyecon client id.
+     *
+     * The id comes from the signed-in Eyecon app, where it identifies the
+     * account. The app computes the matching checksum itself.
+     */
+    fun setEyeconClientId(cid: String) = launch {
+        settingsStore.setEyeconClientId(cid)
+        _message.value = if (cid.isBlank()) "Eyecon disconnected" else "Eyecon linked"
+    }
+
+    /** Stores the Truecaller installation id. */
+    fun setTruecallerToken(token: String) = launch {
+        settingsStore.setTruecallerToken(token)
+        _message.value = if (token.isBlank()) {
+            "Truecaller disconnected"
+        } else {
+            "Truecaller linked. It expires after about 72 hours, then paste a fresh one."
+        }
+    }
+
     /** Starts the Me activation handshake. */
     fun startMeActivation(phoneNumber: String) = launch {
         val digits = phoneNumber.filter { it.isDigit() }

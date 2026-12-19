@@ -27,6 +27,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class CallerFaceSettings(
     val meAccessToken: String? = null,
     val mePhoneNumber: String? = null,
+    val eyeconClientId: String? = null,
+    val truecallerToken: String? = null,
     val rapidApiKey: String? = null,
     val region: String = "US",
     val protectionEnabled: Boolean = true,
@@ -54,6 +56,8 @@ class SettingsStore @Inject constructor(
     private object Keys {
         val meToken = stringPreferencesKey("me_access_token")
         val mePhone = stringPreferencesKey("me_phone_number")
+        val eyeconCid = stringPreferencesKey("eyecon_client_id")
+        val truecallerToken = stringPreferencesKey("truecaller_installation_id")
         val rapidKey = stringPreferencesKey("rapidapi_key")
         val region = stringPreferencesKey("region")
         val protection = booleanPreferencesKey("protection_enabled")
@@ -82,6 +86,8 @@ class SettingsStore @Inject constructor(
         CallerFaceSettings(
             meAccessToken = prefs[Keys.meToken],
             mePhoneNumber = prefs[Keys.mePhone],
+            eyeconClientId = prefs[Keys.eyeconCid],
+            truecallerToken = prefs[Keys.truecallerToken],
             rapidApiKey = prefs[Keys.rapidKey],
             region = prefs[Keys.region] ?: defaultRegion(),
             protectionEnabled = prefs[Keys.protection] ?: true,
@@ -119,6 +125,30 @@ class SettingsStore @Inject constructor(
 
     suspend fun setRapidApiKey(key: String?) = context.dataStore.edit { prefs ->
         if (key.isNullOrBlank()) prefs.remove(Keys.rapidKey) else prefs[Keys.rapidKey] = key
+    }
+
+    /**
+     * Stores the Eyecon client id.
+     *
+     * This is the account's client id, taken from the signed-in Eyecon app. It
+     * identifies the account, so it is stored like a password and never logged.
+     */
+    suspend fun setEyeconClientId(cid: String?) = context.dataStore.edit { prefs ->
+        if (cid.isNullOrBlank()) prefs.remove(Keys.eyeconCid) else prefs[Keys.eyeconCid] = cid.trim()
+    }
+
+    /**
+     * Stores the Truecaller installation id.
+     *
+     * Server issued, valid for about 72 hours, and tied to the account that
+     * signed in. The user pastes a fresh one when it expires.
+     */
+    suspend fun setTruecallerToken(token: String?) = context.dataStore.edit { prefs ->
+        if (token.isNullOrBlank()) {
+            prefs.remove(Keys.truecallerToken)
+        } else {
+            prefs[Keys.truecallerToken] = token.trim()
+        }
     }
 
     suspend fun setRegion(region: String) = context.dataStore.edit { prefs ->

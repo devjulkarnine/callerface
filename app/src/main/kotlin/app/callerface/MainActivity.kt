@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
@@ -37,7 +39,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navDeepLink
-import app.callerface.ui.SetupScreen
+import app.callerface.ui.SetupBanner
 import app.callerface.ui.block.BlocklistScreen
 import app.callerface.ui.contacts.ContactsScreen
 import app.callerface.ui.lookup.LookupScreen
@@ -85,7 +87,8 @@ private fun CallerFaceApp(deepLinkNumber: String?) {
     var showSetup by rememberSaveable { mutableStateOf(false) }
 
     // The screening role is what makes the app work at all. Check it on every
-    // resume and show the setup checklist when it is missing.
+    // resume. The setup screen guides the user but never blocks the search,
+    // because looking a number up does not need the role.
     val lifecycleOwner = LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -128,9 +131,10 @@ private fun CallerFaceApp(deepLinkNumber: String?) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(TopLevel.SEARCH.route) {
-                if (showSetup) {
-                    SetupScreen()
-                } else {
+                Column(Modifier.fillMaxSize()) {
+                    if (showSetup) {
+                        SetupBanner(onDismiss = { showSetup = false })
+                    }
                     LookupScreen(initialNumber = initialNumber)
                     initialNumber = null
                 }

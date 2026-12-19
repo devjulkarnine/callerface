@@ -33,13 +33,74 @@ address book is uploaded anywhere.
 The app never depends on one service. Every source is independent, and a dead one
 is skipped rather than allowed to break the lookup.
 
-| Source | Key needed | Gives | Notes |
+| Source | Credential | Gives | Notes |
 | --- | --- | --- | --- |
 | **SkipCalls** | none | verdict + category | The most reliable of the free services. No name. |
 | **Tellows** | none (public partner key) | name, business category, address, carrier, score | Rate limits scrapers, so results are cached and calls are spaced out. |
 | **Me** | your own account | name + **profile photo** + spam flag + verification badge | Link your own number once in Settings. |
-| **Eyecon (RapidAPI)** | your RapidAPI key | name + **Facebook profile picture** + spam flag | Optional, paid tier. |
+| **Truecaller** | your own installation id | name, carrier, spam score, fraud flag, tags | Speaks the app's own protocol. See below. |
+| **Eyecon** | your own client id | name + **profile photo** + spam level | Speaks the app's own protocol. See below. |
+| **Eyecon via RapidAPI** | your RapidAPI key | name + **Facebook photo** + spam flag | Paid tier, no reverse engineering needed. |
 | **Device media** | root | **profile photo** of any number | Reads messenger media off disk. No network, no rate limit, no third party. |
+
+### The Truecaller and Eyecon protocols
+
+Both apps were studied at the protocol level, and CallerFace speaks the same
+requests they do.
+
+**Truecaller** — the app's search client calls:
+
+```http
+GET https://search5.truecaller.com/v2/search
+    ?q=%2B<e164 digits>
+    &countryCode=<ISO2>
+    &type=2
+    &encoding=json
+Accept: application/json
+Authorization: Bearer <installationId>
+```
+
+* `q` carries the number **with** a leading `+`.
+* `type=2` is caller ID; `type=4` is the wider global search.
+* `encoding=json` is added by the app's own auth interceptor.
+* The host is regional: `search5`, `search5-eu`, or `search5-noneu`.
+* The bearer value is the account's **`installationId`** — a server issued
+  identifier that lives about 72 hours. It cannot be derived from anything on the
+  device, so it is copied from the signed-in app. There is no leaked key that
+  works, and the public ones that circulate return `45101 Unavailable for legal
+  reasons`.
+
+**Eyecon** — the app's own network layer calls:
+
+```http
+GET https://api.eyecon-app.com/app/getnames.jsp
+    ?cli=<e164 digits>
+    &lang=en
+    &is_callerid=true
+    &is_ic=false
+    &apsversion=<app version>
+    &requestApi=okHttp
+    &source=callerid-web
+Accept: application/json
+e-auth:   <client id>
+e-auth-c: <checksum>
+e-auth-k: PgdtSBeR0MumR7fO
+e-auth-v: e1
+```
+
+* `e-auth-c` is a checksum the app computes over its own client id: for each
+  dash separated segment, add the numeric value of its first character, where
+  `a` to `f` count as 10 to 15.
+* The **photo** endpoint is separate and returns an image rather than JSON:
+
+```http
+GET https://api.eyecon-app.com/app/pic
+    ?cli=<e164 digits>&is_callerid=true&size=big&type=0&cancelfresh=0&cv=<version>
+```
+
+Both credentials belong to the account holder. The app can therefore look up
+names for whoever signs in, and nobody else. Nothing is cracked, no premium
+tier is bypassed, and no third party's address book is touched.
 
 ### Linking Me (name + photo, no cost)
 
@@ -49,6 +110,27 @@ is skipped rather than allowed to break the lookup.
 4. Paste the six digit code back and tap **Verify**.
 
 The token belongs to your number. Nothing about your contacts is sent anywhere.
+
+### Linking Truecaller or Eyecon
+
+Both need a credential that only the signed-in app can produce.
+
+**Truecaller** — the installation id lives in the app's own storage:
+
+```bash
+adb shell run-as com.truecaller cat shared_prefs/account.xml
+# <string name="installationId"><value>…</value></string>
+```
+
+Paste it into Settings. It expires after roughly 72 hours, so paste a fresh one
+when it stops working.
+
+**Eyecon** — the client id is the `e-auth` value the signed-in app sends. Take it
+from a request the app makes, or from its own storage. The matching `e-auth-c`
+checksum is computed by the app automatically.
+
+Both are stored in the app's private DataStore, excluded from backups, and never
+written to logs.
 
 ### Root media source
 

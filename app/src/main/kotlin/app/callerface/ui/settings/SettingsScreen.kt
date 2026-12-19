@@ -54,6 +54,10 @@ fun SettingsScreen(
 
     var mePhone by remember(settings.mePhoneNumber) { mutableStateOf(settings.mePhoneNumber.orEmpty()) }
     var meCode by remember { mutableStateOf("") }
+    var eyeconCid by remember(settings.eyeconClientId) { mutableStateOf(settings.eyeconClientId.orEmpty()) }
+    var truecallerToken by remember(settings.truecallerToken) {
+        mutableStateOf(settings.truecallerToken.orEmpty())
+    }
     var rapidKey by remember(settings.rapidApiKey) { mutableStateOf(settings.rapidApiKey.orEmpty()) }
 
     Scaffold(
@@ -193,6 +197,34 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+
+                HorizontalDivider()
+
+                OutlinedTextField(
+                    value = eyeconCid,
+                    onValueChange = { eyeconCid = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.settings_eyecon_cid)) },
+                    supportingText = { Text(stringResource(R.string.settings_eyecon_cid_sub)) },
+                    singleLine = true,
+                )
+                TextButton(onClick = { viewModel.setEyeconClientId(eyeconCid) }) {
+                    Text(stringResource(R.string.action_save))
+                }
+
+                HorizontalDivider()
+
+                OutlinedTextField(
+                    value = truecallerToken,
+                    onValueChange = { truecallerToken = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.settings_truecaller_token)) },
+                    supportingText = { Text(stringResource(R.string.settings_truecaller_token_sub)) },
+                    singleLine = true,
+                )
+                TextButton(onClick = { viewModel.setTruecallerToken(truecallerToken) }) {
+                    Text(stringResource(R.string.action_save))
                 }
 
                 HorizontalDivider()

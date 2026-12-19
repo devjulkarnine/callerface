@@ -96,6 +96,10 @@
     <string name="settings_me_token_sub">Optional. Adds name and photo lookups.</string>
     <string name="settings_rapid_key">Eyecon API key</string>
     <string name="settings_rapid_key_sub">Optional. Adds name and photo lookups through RapidAPI.</string>
+    <string name="settings_eyecon_cid">Eyecon client id</string>
+    <string name="settings_eyecon_cid_sub">Optional. From your signed-in Eyecon app. Adds name and photo lookups.</string>
+    <string name="settings_truecaller_token">Truecaller installation id</string>
+    <string name="settings_truecaller_token_sub">Optional. From your signed-in Truecaller app. Expires after about 72 hours.</string>
     <string name="action_link_me">Get an activation code</string>
     <string name="action_verify">Verify</string>
 

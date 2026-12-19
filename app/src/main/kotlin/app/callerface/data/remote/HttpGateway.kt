@@ -46,6 +46,12 @@ class HttpGateway @Inject constructor() {
         data class Failure(val reason: String, val cause: Throwable? = null) : RawResult
     }
 
+    /** Result of a request whose body is binary. */
+    sealed interface BinaryResult {
+        data class Success(val body: ByteArray) : BinaryResult
+        data class Failure(val reason: String, val cause: Throwable? = null) : BinaryResult
+    }
+
     /**
      * Performs a GET and returns the body as text.
      *
@@ -93,6 +99,53 @@ class HttpGateway @Inject constructor() {
             .build(),
         maxBytes,
     )
+
+    /**
+     * Performs a GET and returns the raw body as bytes.
+     *
+     * Used for image endpoints, where decoding the body as text would corrupt it.
+     */
+    suspend fun getBytes(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        maxBytes: Int = 4 * 1024 * 1024,
+    ): BinaryResult = withContext(Dispatchers.IO) {
+        try {
+            client.newCall(
+                Request.Builder()
+                    .url(url)
+                    .apply { headers.forEach { (k, v) -> header(k, v) } }
+                    .get()
+                    .build(),
+            ).execute().use { response ->
+                if (!response.isSuccessful) {
+                    BinaryResult.Failure("HTTP ${response.code}")
+                } else {
+                    val bytes = response.body?.byteStream()?.use { stream ->
+                        val buffer = ByteArray(16 * 1024)
+                        val out = java.io.ByteArrayOutputStream()
+                        var total = 0
+                        while (true) {
+                            val read = stream.read(buffer)
+                            if (read == -1) break
+                            total += read
+                            if (total > maxBytes) {
+                                return@withContext BinaryResult.Failure(
+                                    "Response exceeded $maxBytes bytes",
+                                )
+                            }
+                            out.write(buffer, 0, read)
+                        }
+                        out.toByteArray()
+                    } ?: ByteArray(0)
+
+                    BinaryResult.Success(bytes)
+                }
+            }
+        } catch (e: Exception) {
+            BinaryResult.Failure(e.message ?: e::class.simpleName ?: "Request failed", e)
+        }
+    }
 
     private suspend fun execute(request: Request, maxBytes: Int): RawResult =
         withContext(Dispatchers.IO) {

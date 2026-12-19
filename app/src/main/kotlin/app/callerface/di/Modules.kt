@@ -92,6 +92,52 @@ object LookupModule {
         app.callerface.data.source.MeAuthenticator(http, BuildConfig.ME_BASE_URL)
 
     /**
+     * Eyecon, speaking the app's own protocol.
+     *
+     * The client id identifies the account holder, so it comes from the
+     * signed-in Eyecon app and is supplied by the user.
+     */
+    @Provides
+    @Singleton
+    fun provideEyeconSource(
+        http: app.callerface.data.remote.HttpGateway,
+        settingsStore: SettingsStore,
+    ): app.callerface.data.source.EyeconSource =
+        app.callerface.data.source.EyeconSource(http) {
+            settingsStore.snapshot().eyeconClientId
+        }
+
+    /** The Eyecon photo endpoint, which returns the caller's picture. */
+    @Provides
+    @Singleton
+    fun provideEyeconPhotoSource(
+        http: app.callerface.data.remote.HttpGateway,
+        photoStore: app.callerface.data.photo.PhotoStore,
+        settingsStore: SettingsStore,
+    ): app.callerface.data.source.EyeconPhotoSource =
+        app.callerface.data.source.EyeconPhotoSource(http, photoStore) {
+            settingsStore.snapshot().eyeconClientId
+        }
+
+    /**
+     * Truecaller, speaking the app's own protocol.
+     *
+     * The bearer value is the account's server issued installation id, which
+     * lives for about 72 hours and has to be copied from the signed-in app.
+     */
+    @Provides
+    @Singleton
+    fun provideTruecallerSource(
+        http: app.callerface.data.remote.HttpGateway,
+        settingsStore: SettingsStore,
+    ): app.callerface.data.source.TruecallerSource =
+        app.callerface.data.source.TruecallerSource(
+            http = http,
+            tokenProvider = { settingsStore.snapshot().truecallerToken },
+            regionProvider = { settingsStore.snapshot().region },
+        )
+
+    /**
      * Every source, in the order the engine will consider them.
      *
      * The engine sorts by trust at query time; this list only fixes membership.
@@ -102,12 +148,20 @@ object LookupModule {
         skipCalls: SkipCallsSource,
         tellows: TellowsSource,
         me: MeSource,
+        eyecon: app.callerface.data.source.EyeconSource,
+        eyeconPhoto: app.callerface.data.source.EyeconPhotoSource,
+        truecaller: app.callerface.data.source.TruecallerSource,
         rapidEyecon: RapidEyeconSource,
         rootMedia: RootMediaSource,
     ): List<@JvmSuppressWildcards LookupSource> = listOf(
+        // The sources that can name a person come first.
         me,
+        truecaller,
+        eyecon,
         rapidEyecon,
         tellows,
+        // The photo and verdict sources fill in what the name sources missed.
+        eyeconPhoto,
         skipCalls,
         rootMedia,
     )

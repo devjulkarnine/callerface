@@ -105,11 +105,13 @@ class IdentityMerger @Inject constructor() {
         LookupSourceId.LOCAL_BLOCKLIST -> 0
         LookupSourceId.LOCAL_SPAM_DB -> 1
         LookupSourceId.ME -> 2
-        LookupSourceId.RAPID_EYECON -> 3
-        LookupSourceId.TELLOWS -> 4
-        LookupSourceId.SKIPCALLS -> 5
-        LookupSourceId.ROOT_WHATSAPP -> 6
-        LookupSourceId.ROOT_TELEGRAM -> 7
+        LookupSourceId.TRUECALLER -> 3
+        LookupSourceId.EYECON -> 4
+        LookupSourceId.RAPID_EYECON -> 5
+        LookupSourceId.TELLOWS -> 6
+        LookupSourceId.SKIPCALLS -> 7
+        LookupSourceId.ROOT_WHATSAPP -> 8
+        LookupSourceId.ROOT_TELEGRAM -> 9
         LookupSourceId.NONE -> 99
     }
 }

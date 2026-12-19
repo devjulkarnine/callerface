@@ -48,6 +48,8 @@ enum class LookupSourceId {
     SKIPCALLS,
     TELLOWS,
     ME,
+    EYECON,
+    TRUECALLER,
     RAPID_EYECON,
     ROOT_WHATSAPP,
     ROOT_TELEGRAM,
