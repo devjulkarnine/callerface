@@ -203,5 +203,20 @@ fun NameSource.display(): String = when (this) {
     NameSource.UNKNOWN -> "Unknown source"
 }
 
+/**
+ * Describes where the information on a card came from.
+ *
+ * When there is no name, the source of the verdict is the useful answer, so a
+ * card that only knows "this is spam" says so instead of "unknown source".
+ */
+fun CallerIdentity.describeSource(): String {
+    if (nameSource != NameSource.UNKNOWN) return nameSource.display()
+    return when {
+        spamVerdict != SpamVerdict.UNKNOWN -> "Community spam database"
+        reportCount > 0 -> "Community reports"
+        else -> "No source"
+    }
+}
+
 /** Human readable block reason. */
 fun BlockReason?.display(): String = this?.label ?: "Blocked"

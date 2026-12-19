@@ -58,6 +58,7 @@ import app.callerface.R
 import app.callerface.core.model.CallerIdentity
 import app.callerface.core.model.NameSource
 import app.callerface.core.model.SpamVerdict
+import app.callerface.phone.ui.describeSource
 import app.callerface.phone.ui.display
 import app.callerface.ui.components.GeneratedAvatar
 import coil3.compose.AsyncImage
@@ -293,7 +294,7 @@ private fun IdentityCard(
                 Spacer(Modifier.height(12.dp))
 
                 DetailRow(stringResource(R.string.detail_verdict), identity.spamVerdict.display())
-                DetailRow(stringResource(R.string.detail_source), identity.nameSource.display())
+                DetailRow(stringResource(R.string.detail_source), identity.describeSource())
                 identity.category?.let { DetailRow(stringResource(R.string.detail_category), it) }
                 identity.carrier?.let { DetailRow(stringResource(R.string.detail_carrier), it) }
                 identity.location?.let { DetailRow(stringResource(R.string.detail_location), it) }
