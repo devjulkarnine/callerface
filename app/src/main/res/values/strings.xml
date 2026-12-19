@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CallerFace</string>
+
+    <!-- Navigation -->
+    <string name="nav_search">Search</string>
+    <string name="nav_contacts">Contacts</string>
+    <string name="nav_blocklist">Blocklist</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Finish setting up</string>
+    <string name="setup_body">Caller ID needs three permissions from Android. Each one opens the right system screen.</string>
+    <string name="setup_role_title">Caller ID and spam role</string>
+    <string name="setup_role_body">Lets CallerFace see and block incoming calls</string>
+    <string name="setup_role_action">Open</string>
+    <string name="setup_notifications_title">Notifications</string>
+    <string name="setup_notifications_body">Shows the caller card while the phone rings</string>
+    <string name="setup_notifications_action">Open</string>
+    <string name="setup_contacts_title">Contacts</string>
+    <string name="setup_contacts_body">Lets CallerFace tell your contacts apart from strangers</string>
+    <string name="setup_contacts_action">Open</string>
+
+    <!-- Lookup -->
+    <string name="lookup_title">Number lookup</string>
+    <string name="lookup_hint">Phone number</string>
+    <string name="lookup_hint_title">Look up any number</string>
+    <string name="lookup_hint_body">Enter a phone number to see who it belongs to, whether it has been reported as spam, and any photo that is known for it.</string>
+    <string name="lookup_no_name">No name known</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_block">Block</string>
+    <string name="action_save">Save</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_prune_cache">Clear stale cache</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_favorite">Favourite</string>
+    <string name="action_sync_contacts">Sync contacts</string>
+
+    <!-- Caller card -->
+    <string name="card_unknown">Nothing is known about this caller yet</string>
+    <string name="card_lookup_failed">Could not check this number</string>
+    <string name="card_blocked">Call blocked</string>
+    <string name="card_cached">From cache</string>
+    <string name="card_live_failed">Live lookup failed: %1$s</string>
+    <string name="card_verified">Verified</string>
+    <string name="card_report_count">%1$d community reports</string>
+
+    <string name="detail_verdict">Verdict</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_category">Category</string>
+    <string name="detail_carrier">Carrier</string>
+    <string name="detail_location">Location</string>
+    <string name="detail_reports">Reports</string>
+    <string name="detail_provider">Provider</string>
+    <string name="reports_value">%1$d</string>
+
+    <!-- Contacts -->
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_empty_title">No contacts yet</string>
+    <string name="contacts_empty_body">Grant the contacts permission and pull to sync, so CallerFace can tell your contacts apart from strangers.</string>
+
+    <!-- Blocklist -->
+    <string name="blocklist_title">Blocklist</string>
+    <string name="blocklist_empty_title">Nothing is blocked</string>
+    <string name="blocklist_empty_body">Numbers you block, and rules you add, are listed here.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_protection">Protection</string>
+    <string name="settings_protection_enabled">Protection on</string>
+    <string name="settings_protection_enabled_sub">Screen calls and block the ones you do not want</string>
+    <string name="settings_block_unknown">Block unknown numbers</string>
+    <string name="settings_block_unknown_sub">Silences callers who are not in your contacts</string>
+    <string name="settings_block_hidden">Block hidden numbers</string>
+    <string name="settings_block_hidden_sub">Rejects callers who withhold their number</string>
+    <string name="settings_block_foreign">Block international numbers</string>
+    <string name="settings_block_foreign_sub">Only allow callers from your own country</string>
+
+    <string name="settings_caller_card">Caller card</string>
+    <string name="settings_show_card">Show the caller card</string>
+    <string name="settings_show_card_sub">A notification with the caller\'s name and verdict</string>
+    <string name="settings_show_photo">Show photos</string>
+    <string name="settings_show_photo_sub">Include a known photo of the caller when there is one</string>
+
+    <string name="settings_lookup_keys">Lookup services</string>
+    <string name="settings_me_help">Me resolves a number to a name and a photo in one request. Link your own number once.</string>
+    <string name="settings_me_phone">Your phone number</string>
+    <string name="settings_me_phone_sub">International format, digits only, for example 972543229534</string>
+    <string name="settings_me_code">Activation code</string>
+    <string name="settings_me_verifying">Checking the code…</string>
+    <string name="settings_me_linked">Me is linked</string>
+    <string name="settings_me_token">Me access token</string>
+    <string name="settings_me_token_sub">Optional. Adds name and photo lookups.</string>
+    <string name="settings_rapid_key">Eyecon API key</string>
+    <string name="settings_rapid_key_sub">Optional. Adds name and photo lookups through RapidAPI.</string>
+    <string name="action_link_me">Get an activation code</string>
+    <string name="action_verify">Verify</string>
+
+    <string name="settings_sources">Source health</string>
+    <string name="settings_sources_empty">No source has been used yet.</string>
+    <string name="source_healthy">Healthy</string>
+    <string name="source_failures">%1$d recent failures</string>
+    <string name="source_circuit_open">Temporarily disabled</string>
+
+    <!-- Notification channels -->
+    <string name="channel_incoming_name">Incoming calls</string>
+    <string name="channel_incoming_description">Shows who is calling</string>
+    <string name="channel_blocked_name">Blocked calls</string>
+    <string name="channel_blocked_description">Notes about calls that were blocked</string>
+    <string name="channel_general_name">General</string>
+    <string name="channel_general_description">Everything else</string>
+
+    <plurals name="card_report_count">
+        <item quantity="one">%1$d community report</item>
+        <item quantity="other">%1$d community reports</item>
+    </plurals>
+</resources>

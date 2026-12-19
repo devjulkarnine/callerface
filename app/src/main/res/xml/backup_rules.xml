@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup rules. The Me token and the RapidAPI key are secrets and are excluded. -->
+<full-backup-content>
+    <exclude
+        domain="sharedpref"
+        path="." />
+    <exclude
+        domain="file"
+        path="datastore/callerface_settings.preferences_pb" />
+</full-backup-content>
