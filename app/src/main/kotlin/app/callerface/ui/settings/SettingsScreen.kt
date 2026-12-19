@@ -51,6 +51,7 @@ fun SettingsScreen(
     val health by viewModel.health.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val meActivation by viewModel.meActivation.collectAsStateWithLifecycle()
+    val device by viewModel.device.collectAsStateWithLifecycle()
 
     var mePhone by remember(settings.mePhoneNumber) { mutableStateOf(settings.mePhoneNumber.orEmpty()) }
     var meCode by remember { mutableStateOf("") }
@@ -239,6 +240,45 @@ fun SettingsScreen(
                 )
                 TextButton(onClick = { viewModel.setRapidApiKey(rapidKey) }) {
                     Text(stringResource(R.string.action_save))
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_device)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_root_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = when {
+                                !device.rootChecked -> stringResource(R.string.settings_root_checking)
+                                device.rootAvailable -> stringResource(R.string.settings_root_available)
+                                else -> stringResource(R.string.settings_root_missing)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (device.rootAvailable) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    TextButton(onClick = viewModel::refreshDeviceStatus) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                }
+                HorizontalDivider()
+                Text(
+                    text = stringResource(R.string.settings_photo_cache, device.photoCacheBytes / 1024),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = viewModel::clearPhotoCache) {
+                    Text(stringResource(R.string.action_clear_photos))
                 }
             }
 

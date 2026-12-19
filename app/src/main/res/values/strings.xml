@@ -105,6 +105,13 @@
 
     <string name="settings_sources">Source health</string>
     <string name="settings_sources_empty">No source has been used yet.</string>
+    <string name="settings_device">This device</string>
+    <string name="settings_root_title">Root access</string>
+    <string name="settings_root_checking">Checking…</string>
+    <string name="settings_root_available">Available. Photos can be read from your messaging apps.</string>
+    <string name="settings_root_missing">Not available. Photos of unknown callers stay limited to the network sources.</string>
+    <string name="settings_photo_cache">Photo cache: %1$d KB</string>
+    <string name="action_clear_photos">Clear photo cache</string>
     <string name="source_healthy">Healthy</string>
     <string name="source_failures">%1$d recent failures</string>
     <string name="source_circuit_open">Temporarily disabled</string>

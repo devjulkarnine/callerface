@@ -134,9 +134,24 @@ written to logs.
 
 ### Root media source
 
-On a rooted device the app looks for profile pictures in the messenger apps' media
-folders. This is the only path that produces a photo for a number that no directory
-service knows about, and it needs no network at all.
+On a rooted device the app reads profile pictures straight off the disk. This is
+the only path that produces a photo for a number that no directory service knows
+about, and it needs no network at all.
+
+Each messenger stores pictures differently, so each one has its own resolver:
+
+| App | How it finds the picture |
+| --- | --- |
+| **WhatsApp** | Pictures named after the number under a `Profile Pictures` folder, in both the full and the national form. Newer versions key the picture by a row id, so the contacts database is copied out with root and read to map the number back. |
+| **Telegram** | The account database's `users` table holds a photo file name that lives in the public Telegram images folder. The number is matched on its trailing digits, because Telegram stores phones without a country code. |
+| **Signal** | Pictures under the app's private `media/profile` folder, found by file name. |
+| **Viber** | Pictures under the app's private `media/Profile Pictures` folder. |
+
+The shell layer is bounded on every call: a `su` binary that waits for a prompt,
+or a root manager that never answers, cannot stall the caller card. The database
+copy is cached for thirty minutes so a lookup does not thrash the storage.
+
+Settings shows whether root was detected and how much photo cache is stored.
 
 ---
 
@@ -185,10 +200,12 @@ core/
   model/        CallerIdentity, LookupOutcome, LookupSource
   lookup/       LookupEngine, IdentityMerger, SourceHealthMonitor
   block/        BlockEngine, ScreeningDecision
+  root/         RootShell, MessengerProfileResolver
   util/         PhoneNumbers
 data/
-  source/       One class per lookup backend
+  source/       One class per lookup backend and per messenger resolver
   remote/       HttpGateway, the only place HTTP happens
+  photo/        PhotoStore, the on disk photo cache
   db/           Room: cache, block rules, call events, contacts
   repo/         LookupRepository, ContactRepository
   prefs/        SettingsStore
@@ -196,7 +213,7 @@ phone/
   CallScreeningService, CallResponseCompat
   ui/           CallerCardNotifier
 ui/
-  lookup/ contacts/ block/ settings/ components/ theme/
+  lookup/ contacts/ block/ settings/ components/ theme/ SetupBanner
 ```
 
 Two rules hold the design together:

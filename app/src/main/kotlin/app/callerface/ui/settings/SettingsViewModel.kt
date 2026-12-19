@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.callerface.core.lookup.HealthSnapshot
 import app.callerface.core.lookup.SourceHealthMonitor
 import app.callerface.core.model.LookupSourceId
+import app.callerface.core.root.RootShell
+import app.callerface.data.photo.PhotoStore
 import app.callerface.data.prefs.CallerFaceSettings
 import app.callerface.data.prefs.SettingsStore
 import app.callerface.data.repo.LookupRepository
@@ -18,11 +20,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** What the device side of the app can see. */
+data class DeviceStatus(
+    val rootAvailable: Boolean = false,
+    val rootChecked: Boolean = false,
+    val photoCacheBytes: Long = 0,
+    val cachedPhotos: Int = 0,
+)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
     private val lookupRepository: LookupRepository,
     private val healthMonitor: SourceHealthMonitor,
+    private val rootShell: RootShell,
+    private val photoStore: PhotoStore,
     private val meAuthenticator: MeAuthenticator,
 ) : ViewModel() {
 
@@ -37,6 +49,31 @@ class SettingsViewModel @Inject constructor(
 
     private val _meActivation = MutableStateFlow<MeActivationState?>(null)
     val meActivation: StateFlow<MeActivationState?> = _meActivation.asStateFlow()
+
+    private val _device = MutableStateFlow(DeviceStatus())
+    val device: StateFlow<DeviceStatus> = _device.asStateFlow()
+
+    init {
+        refreshDeviceStatus()
+    }
+
+    /** Re-reads the root state and the photo cache size. */
+    fun refreshDeviceStatus() = launch {
+        val rooted = rootShell.isRooted()
+        val bytes = photoStore.sizeBytes()
+        _device.value = DeviceStatus(
+            rootAvailable = rooted,
+            rootChecked = true,
+            photoCacheBytes = bytes,
+        )
+    }
+
+    /** Clears the cached caller photos. */
+    fun clearPhotoCache() = launch {
+        photoStore.clear()
+        refreshDeviceStatus()
+        _message.value = "Photo cache cleared"
+    }
 
     fun setRegion(region: String) = launch { settingsStore.setRegion(region) }
     fun setProtection(enabled: Boolean) = launch { settingsStore.setProtectionEnabled(enabled) }

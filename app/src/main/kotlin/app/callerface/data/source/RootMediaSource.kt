@@ -1,44 +1,83 @@
 package app.callerface.data.source
 
+import android.content.Context
+import app.callerface.core.root.MessengerProfileResolver
+import app.callerface.core.root.RootShell
 import app.callerface.core.model.CallerIdentity
 import app.callerface.core.model.LookupOutcome
 import app.callerface.core.model.LookupSource
 import app.callerface.core.model.LookupSourceId
 import app.callerface.core.model.NameSource
 import app.callerface.core.model.SourceTrust
+import app.callerface.data.photo.PhotoStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reads profile photos straight off the device.
+ * Finds profile pictures straight off the device.
  *
- * On a rooted phone the messenger apps' media directories are readable. WhatsApp
- * keeps profile pictures in a folder named after the contact's phone number, so a
- * lookup can find a photo for a number that is not in the user's contacts and that
- * no directory service knows about.
+ * On a rooted phone the messenger apps' media directories are readable. That
+ * makes this the only lookup path that produces a photo for a number that no
+ * directory service knows about, and it needs no network at all.
  *
- * This is the one lookup path that needs no network, no key and no third party
- * service, and it is the strongest reason to build this app on a rooted device.
+ * Every messenger stores pictures differently, so each one gets a resolver:
  *
- * The source degrades quietly: when there is no root, no permission, or the folder
- * layout has changed, it simply reports that it is unavailable.
+ *  - **WhatsApp** stores pictures named after the number, and newer versions key
+ *    them by a row id that only the contacts database can map back.
+ *  - **Telegram** points at the public image cache from its account database.
+ *  - **Signal** keeps its pictures in the app's private media directory.
+ *  - **Viber** keeps them under its own media folder.
+ *
+ * The source degrades quietly: no root, no permission, or a folder layout that
+ * has changed, and it simply reports that it has nothing.
  */
 @Singleton
-class RootMediaSource @Inject constructor() : LookupSource {
+class RootMediaSource @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val shell: RootShell,
+    private val photoStore: PhotoStore,
+) : LookupSource {
 
     override val id: LookupSourceId = LookupSourceId.ROOT_WHATSAPP
-    override val displayName: String = "Device media (root)"
+    override val displayName: String = "Device media"
     override val trust: SourceTrust = SourceTrust.COMMUNITY
 
     private var rootAvailable: Boolean? = null
 
+    /** The resolvers, in the order they are tried. */
+    private val resolvers: List<MessengerProfileResolver> by lazy {
+        val cache = File(context.cacheDir, "rootmedia")
+        listOf(
+            WhatsAppProfileResolver(shell, cache),
+            TelegramProfileResolver(shell, cache),
+            SimpleFolderProfileResolver(
+                appName = "Signal",
+                shell = shell,
+                directories = listOf(
+                    "/data/data/org.thoughtcrime.securesms/media",
+                    "/data/user/0/org.thoughtcrime.securesms/media",
+                ),
+                photoDirectory = "profile",
+            ),
+            SimpleFolderProfileResolver(
+                appName = "Viber",
+                shell = shell,
+                directories = listOf(
+                    "/data/data/com.viber.voip/media",
+                    "/data/user/0/com.viber.voip/media",
+                ),
+                photoDirectory = "Profile Pictures",
+            ),
+        )
+    }
+
     override suspend fun isAvailable(): Boolean {
         rootAvailable?.let { return it }
-        val ok = hasRoot()
+        val ok = shell.isRooted()
         rootAvailable = ok
         return ok
     }
@@ -49,78 +88,79 @@ class RootMediaSource @Inject constructor() : LookupSource {
         val digits = number.filter { it.isDigit() }
         if (digits.length < 7) return LookupOutcome.NotFound
 
-        val candidates = photoCandidates(digits)
-        val hit = withContext(Dispatchers.IO) {
-            candidates.firstNotNullOfOrNull { dir -> findPhoto(dir) }
-        } ?: return LookupOutcome.NotFound
+        val path = findPhoto(digits) ?: return LookupOutcome.NotFound
+
+        // The photo lives in another app's private directory. It is copied into
+        // the app's own storage so the image loader can read it later.
+        val stored = withContext(Dispatchers.IO) {
+            runCatching {
+                val bytes = File(path).takeIf { it.canRead() }?.readBytes()
+                    ?: return@runCatching null
+                photoStore.save(bytes)
+            }.getOrNull()
+        } ?: return LookupOutcome.Failed("The profile photo could not be read")
 
         return LookupOutcome.Found(
             CallerIdentity(
                 number = number,
-                localPhotoPath = hit.absolutePath,
+                localPhotoPath = photoStore.file(stored).absolutePath,
                 nameSource = NameSource.PHOTO_ONLY,
                 source = LookupSourceId.ROOT_WHATSAPP,
             ),
         )
     }
 
-    /**
-     * The directories a messenger app may keep profile pictures in.
-     *
-     * Several layouts are listed because apps change them between versions and
-     * forks keep their own.
-     */
-    private fun photoCandidates(digits: String): List<File> {
-        val base = listOf(
-            "/data/data/com.whatsapp/media/Profile Pictures",
-            "/data/user/0/com.whatsapp/media/Profile Pictures",
-            "/data/media/com.whatsapp/Profile Pictures",
-            "/sdcard/Android/media/com.whatsapp/Profile Pictures",
-            "/data/data/com.whatsapp/media/profile pictures",
-        )
-        val suffix = digits.takeLast(9)
-        return base.flatMap { dir ->
-            listOf(
-                File(dir, "$digits.jpg"),
-                File(dir, "$digits.jpeg"),
-                File(dir, "$digits.png"),
-                File(dir, "$suffix.jpg"),
-                File(dir, "$suffix.jpeg"),
-                File(dir, "$suffix.png"),
-            )
+    /** Asks each resolver in turn until one has a picture. */
+    private suspend fun findPhoto(digits: String): String? {
+        for (resolver in resolvers) {
+            val found = runCatching { resolver.findPhoto("+$digits") }.getOrNull()
+            if (found != null) return found
         }
-    }
-
-    /** The newest readable image inside a directory, if any. */
-    private fun findPhoto(dir: File): File? {
-        if (!dir.isDirectory) return null
-        val best = dir.listFiles { f -> f.isFile && f.length() > 0 }?.maxByOrNull { it.lastModified() }
-        return best?.takeIf { it.canRead() }
+        return null
     }
 
     /**
-     * Checks for a usable root without throwing.
+     * Finds a picture in a folder, by trying the file names a number produces.
      *
-     * This shells out, so it runs on the IO dispatcher and is bounded by a timeout.
-     * A device that shows a `su` prompt, or a `su` binary that hangs, must not be
-     * able to stall the caller card.
+     * Used by messengers that keep pictures under a predictable name.
      */
-    private suspend fun hasRoot(): Boolean = withContext(Dispatchers.IO) {
-        withTimeoutOrNull(ROOT_PROBE_TIMEOUT_MILLIS) {
-            try {
-                val process = ProcessBuilder("su", "-c", "id")
-                    .redirectErrorStream(true)
-                    .start()
-                val output = process.inputStream.bufferedReader().use { it.readText() }
-                process.waitFor(ROOT_PROBE_TIMEOUT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
-                output.contains("uid=0")
-            } catch (e: Exception) {
-                false
-            }
-        } ?: false
-    }
+    class SimpleFolderProfileResolver(
+        override val appName: String,
+        private val shell: app.callerface.core.root.RootShell,
+        private val directories: List<String>,
+        private val photoDirectory: String,
+    ) : MessengerProfileResolver {
 
-    private companion object {
-        const val ROOT_PROBE_TIMEOUT_MILLIS = 3_000L
+        override suspend fun findPhoto(number: String): String? {
+            val digits = number.filter { it.isDigit() }
+            if (digits.length < 7) return null
+
+            for (base in directories) {
+                val dir = "$base/$photoDirectory"
+                if (!shell.isDirectory(dir)) continue
+                for (name in names(digits)) {
+                    val path = "$dir/$name"
+                    if (shell.exists(path)) return path
+                }
+            }
+            return null
+        }
+
+        /** The file names a number may be stored under. */
+        fun names(digits: String): List<String> {
+            val result = mutableListOf<String>()
+            result.add("$digits.jpg")
+            result.add("$digits.jpeg")
+            result.add("$digits.png")
+            // The national form, which is the number without its country code.
+            for (length in listOf(10, 9, 8)) {
+                if (digits.length > length) {
+                    val national = digits.takeLast(length)
+                    result.add("$national.jpg")
+                    result.add("$national.jpeg")
+                }
+            }
+            return result
+        }
     }
 }

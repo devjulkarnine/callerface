@@ -82,7 +82,16 @@ object LookupModule {
 
     @Provides
     @Singleton
-    fun provideRootMediaSource(): RootMediaSource = RootMediaSource()
+    fun provideRootShell(): app.callerface.core.root.RootShell =
+        app.callerface.core.root.SuRootShell()
+
+    @Provides
+    @Singleton
+    fun provideRootMediaSource(
+        @ApplicationContext context: Context,
+        shell: app.callerface.core.root.RootShell,
+        photoStore: app.callerface.data.photo.PhotoStore,
+    ): RootMediaSource = RootMediaSource(context, shell, photoStore)
 
     @Provides
     @Singleton
